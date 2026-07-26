@@ -1,121 +1,125 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import { parseOpenApiSpec } from './services/api'
+import type { ParseSpecResponse } from './types/api'
 import './App.css'
 
+const exampleSpec = `openapi: 3.0.3
+info:
+  title: User API
+  version: 1.0.0
+  description: Simple API for managing users
+
+paths:
+  /users:
+    get:
+      summary: Get all users
+      tags:
+        - Users
+      responses:
+        '200':
+          description: Successful response
+`
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [spec, setSpec] = useState(exampleSpec)
+  const [result, setResult] = useState<ParseSpecResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  async function handleParse() {
+    setLoading(true)
+    setError(null)
+
+    try {
+      const parsed = await parseOpenApiSpec(spec)
+      setResult(parsed)
+    } catch (err) {
+      setResult(null)
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <main className="app">
+      <header className="header">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+          <h1>API Explorer</h1>
+          <p>Paste an OpenAPI specification and explore it.</p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
+      <section className="workspace">
+        <div className="input-panel">
+          <div className="panel-header">
+            <h2>OpenAPI Specification</h2>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+            <button
+              onClick={handleParse}
+              disabled={loading || !spec.trim()}
+            >
+              {loading ? 'Parsing...' : 'Parse API'}
+            </button>
+          </div>
+
+          <textarea
+            value={spec}
+            onChange={(event) => setSpec(event.target.value)}
+            spellCheck={false}
+          />
+
+          {error && (
+            <div className="error-message">
+              {error}
+            </div>
+          )}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
+
+        <div className="result-panel">
+          {!result ? (
+            <div className="empty-state">
+              <h2>Nothing parsed yet</h2>
+              <p>
+                Paste an OpenAPI specification and click Parse API.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="api-title">
+                <div>
+                  <h2>{result.title ?? 'Untitled API'}</h2>
+                  <p>{result.description}</p>
+                </div>
+
+                {result.version && (
+                  <span className="version">
+                    v{result.version}
+                  </span>
+                )}
+              </div>
+
+              <div className="stats">
+                <div>
+                  <strong>{result.endpoints.length}</strong>
+                  <span>Endpoints</span>
+                </div>
+
+                <div>
+                  <strong>{result.schemas.length}</strong>
+                  <span>Schemas</span>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </main>
   )
 }
 
