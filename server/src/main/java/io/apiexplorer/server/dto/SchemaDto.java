@@ -6,6 +6,7 @@ public record SchemaDto(
         String name,
         String type,
         String description,
-        List<SchemaPropertyDto> properties
+        List<SchemaPropertyDto> properties,
+        SchemaCompositionDto composition
 ) {
 }

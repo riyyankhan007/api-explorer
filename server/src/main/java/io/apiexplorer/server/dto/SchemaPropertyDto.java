@@ -11,6 +11,7 @@ public record SchemaPropertyDto(
         String schemaRef,
         List<String> enumValues,
         String itemType,
-        String itemSchemaRef
+        String itemSchemaRef,
+        List<SchemaPropertyDto> properties
 ) {
 }

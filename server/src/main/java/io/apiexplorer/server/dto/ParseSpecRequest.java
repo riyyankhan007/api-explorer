@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 
 public record ParseSpecRequest(
 
-        @NotBlank(message = "OpenAPI specification cannot be empty")
+        @NotBlank(message = "OpenAPI specification must not be blank")
         String spec
 
 ) {

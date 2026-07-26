@@ -6,14 +6,15 @@ import io.apiexplorer.server.dto.MediaTypeDto;
 import io.apiexplorer.server.dto.ParameterDto;
 import io.apiexplorer.server.dto.ParseSpecResponse;
 import io.apiexplorer.server.dto.RequestBodyDto;
+import io.apiexplorer.server.dto.SchemaCompositionDto;
 import io.apiexplorer.server.dto.SchemaDto;
 import io.apiexplorer.server.dto.SchemaPropertyDto;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
-import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 
@@ -23,19 +24,22 @@ import io.swagger.v3.parser.core.models.SwaggerParseResult;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class OpenApiParserService {
 
     public ParseSpecResponse parse(String spec) {
 
-        /*
-         * -------------------------
-         * PARSE OPENAPI SPEC
-         * -------------------------
-         */
+        if (spec == null || spec.isBlank()) {
+            throw new IllegalArgumentException(
+                    "OpenAPI specification must not be blank"
+            );
+        }
+
 
         SwaggerParseResult result =
                 new OpenAPIV3Parser().readContents(spec);
@@ -48,12 +52,6 @@ public class OpenApiParserService {
                             String.join(", ", result.getMessages())
             );
         }
-
-        /*
-         * -------------------------
-         * API METADATA
-         * -------------------------
-         */
 
         String title = openAPI.getInfo() != null
                 ? openAPI.getInfo().getTitle()
@@ -68,9 +66,9 @@ public class OpenApiParserService {
                 : null;
 
         /*
-         * -------------------------
+         * =========================================================
          * ENDPOINTS
-         * -------------------------
+         * =========================================================
          */
 
         List<EndpointDto> endpoints = new ArrayList<>();
@@ -82,13 +80,14 @@ public class OpenApiParserService {
                 for (Map.Entry<PathItem.HttpMethod, Operation> entry
                         : pathItem.readOperationsMap().entrySet()) {
 
-                    PathItem.HttpMethod method = entry.getKey();
-                    Operation operation = entry.getValue();
+                    PathItem.HttpMethod method =
+                            entry.getKey();
+
+                    Operation operation =
+                            entry.getValue();
 
                     /*
-                     * -------------------------
                      * PARAMETERS
-                     * -------------------------
                      */
 
                     List<ParameterDto> parameters =
@@ -122,9 +121,7 @@ public class OpenApiParserService {
                     }
 
                     /*
-                     * -------------------------
                      * REQUEST BODY
-                     * -------------------------
                      */
 
                     RequestBodyDto requestBodyDto = null;
@@ -135,40 +132,9 @@ public class OpenApiParserService {
                     if (requestBody != null) {
 
                         List<MediaTypeDto> contentTypes =
-                                new ArrayList<>();
-
-                        Content content =
-                                requestBody.getContent();
-
-                        if (content != null) {
-
-                            content.forEach(
-                                    (contentType, mediaType) -> {
-
-                                        Schema<?> schema =
-                                                mediaType.getSchema();
-
-                                        String schemaType = null;
-                                        String schemaRef = null;
-
-                                        if (schema != null) {
-                                            schemaType =
-                                                    schema.getType();
-
-                                            schemaRef =
-                                                    schema.get$ref();
-                                        }
-
-                                        contentTypes.add(
-                                                new MediaTypeDto(
-                                                        contentType,
-                                                        schemaType,
-                                                        schemaRef
-                                                )
-                                        );
-                                    }
-                            );
-                        }
+                                parseContent(
+                                        requestBody.getContent()
+                                );
 
                         requestBodyDto =
                                 new RequestBodyDto(
@@ -181,9 +147,7 @@ public class OpenApiParserService {
                     }
 
                     /*
-                     * -------------------------
                      * RESPONSES
-                     * -------------------------
                      */
 
                     List<ApiResponseDto> responses =
@@ -195,40 +159,9 @@ public class OpenApiParserService {
                                 (statusCode, apiResponse) -> {
 
                                     List<MediaTypeDto> responseContent =
-                                            new ArrayList<>();
-
-                                    Content content =
-                                            apiResponse.getContent();
-
-                                    if (content != null) {
-
-                                        content.forEach(
-                                                (contentType, mediaType) -> {
-
-                                                    Schema<?> schema =
-                                                            mediaType.getSchema();
-
-                                                    String schemaType = null;
-                                                    String schemaRef = null;
-
-                                                    if (schema != null) {
-                                                        schemaType =
-                                                                schema.getType();
-
-                                                        schemaRef =
-                                                                schema.get$ref();
-                                                    }
-
-                                                    responseContent.add(
-                                                            new MediaTypeDto(
-                                                                    contentType,
-                                                                    schemaType,
-                                                                    schemaRef
-                                                            )
-                                                    );
-                                                }
-                                        );
-                                    }
+                                            parseContent(
+                                                    apiResponse.getContent()
+                                            );
 
                                     responses.add(
                                             new ApiResponseDto(
@@ -240,12 +173,6 @@ public class OpenApiParserService {
                                 }
                         );
                     }
-
-                    /*
-                     * -------------------------
-                     * BUILD ENDPOINT
-                     * -------------------------
-                     */
 
                     EndpointDto endpoint =
                             new EndpointDto(
@@ -267,20 +194,25 @@ public class OpenApiParserService {
         }
 
         /*
-         * -------------------------
+         * =========================================================
          * COMPONENT SCHEMAS
-         * -------------------------
+         * =========================================================
          */
 
-        List<SchemaDto> schemas = new ArrayList<>();
+        List<SchemaDto> schemas =
+                new ArrayList<>();
 
-        if (openAPI.getComponents() != null
-                && openAPI.getComponents().getSchemas() != null) {
+        Map<String, Schema> componentSchemas = null;
+
+        if (openAPI.getComponents() != null) {
+            componentSchemas =
+                    openAPI.getComponents().getSchemas();
+        }
+
+        if (componentSchemas != null) {
 
             for (Map.Entry<String, Schema> schemaEntry
-                    : openAPI.getComponents()
-                    .getSchemas()
-                    .entrySet()) {
+                    : componentSchemas.entrySet()) {
 
                 String schemaName =
                         schemaEntry.getKey();
@@ -288,161 +220,41 @@ public class OpenApiParserService {
                 Schema<?> componentSchema =
                         schemaEntry.getValue();
 
-                List<SchemaPropertyDto> properties =
-                        new ArrayList<>();
+                Set<String> resolvingSchemas =
+                        new HashSet<>();
 
-                if (componentSchema.getProperties() != null) {
-
-                    for (Map.Entry<?, ?> propertyEntry
-                            : componentSchema
-                            .getProperties()
-                            .entrySet()) {
-
-                        String propertyName =
-                                String.valueOf(
-                                        propertyEntry.getKey()
-                                );
-
-                        Object propertyValue =
-                                propertyEntry.getValue();
-
-                        if (!(propertyValue
-                                instanceof Schema<?> propertySchema)) {
-                            continue;
-                        }
-
-                        /*
-                         * -------------------------
-                         * REQUIRED
-                         * -------------------------
-                         */
-
-                        boolean required =
-                                componentSchema.getRequired() != null
-                                        && componentSchema
-                                        .getRequired()
-                                        .contains(propertyName);
-
-                        /*
-                         * -------------------------
-                         * BASIC PROPERTY INFO
-                         * -------------------------
-                         */
-
-                        String propertyType =
-                                propertySchema.getType();
-
-                        String format =
-                                propertySchema.getFormat();
-
-                        String propertyDescription =
-                                propertySchema.getDescription();
-
-                        String schemaRef =
-                                propertySchema.get$ref();
-
-                        /*
-                         * -------------------------
-                         * ENUM VALUES
-                         * -------------------------
-                         */
-
-                        List<String> enumValues =
-                                new ArrayList<>();
-
-                        if (propertySchema.getEnum() != null) {
-
-                            for (Object enumValue
-                                    : propertySchema.getEnum()) {
-
-                                enumValues.add(
-                                        String.valueOf(enumValue)
-                                );
-                            }
-                        }
-
-                        /*
-                         * -------------------------
-                         * ARRAY ITEMS
-                         * -------------------------
-                         *
-                         * Example:
-                         *
-                         * tags:
-                         *   type: array
-                         *   items:
-                         *     type: string
-                         *
-                         * OR:
-                         *
-                         * users:
-                         *   type: array
-                         *   items:
-                         *     $ref: '#/components/schemas/User'
-                         */
-
-                        String itemType = null;
-                        String itemSchemaRef = null;
-
-                        if ("array".equals(propertyType)
-                                && propertySchema.getItems() != null) {
-
-                            Schema<?> itemSchema =
-                                    propertySchema.getItems();
-
-                            itemType =
-                                    itemSchema.getType();
-
-                            itemSchemaRef =
-                                    itemSchema.get$ref();
-                        }
-
-                        /*
-                         * -------------------------
-                         * BUILD PROPERTY
-                         * -------------------------
-                         */
-
-                        SchemaPropertyDto property =
-                                new SchemaPropertyDto(
-                                        propertyName,
-                                        propertyType,
-                                        format,
-                                        propertyDescription,
-                                        required,
-                                        schemaRef,
-                                        enumValues,
-                                        itemType,
-                                        itemSchemaRef
-                                );
-
-                        properties.add(property);
-                    }
-                }
+                resolvingSchemas.add(schemaName);
 
                 /*
-                 * -------------------------
-                 * BUILD COMPONENT SCHEMA
-                 * -------------------------
+                 * Normal properties + inherited allOf properties.
                  */
+
+                List<SchemaPropertyDto> properties =
+                        parseSchemaProperties(
+                                componentSchema,
+                                componentSchemas,
+                                resolvingSchemas
+                        );
+
+                /*
+                 * Capture allOf / oneOf / anyOf references.
+                 */
+
+                SchemaCompositionDto composition =
+                        parseComposition(componentSchema);
 
                 SchemaDto schemaDto =
                         new SchemaDto(
                                 schemaName,
-                                componentSchema.getType(),
+                                determineSchemaType(componentSchema),
                                 componentSchema.getDescription(),
-                                properties
+                                properties,
+                                composition
                         );
 
                 schemas.add(schemaDto);
             }
         }
-
-        /*
-         * -------------------------
-         * BUILD RESPONSE
-         * -------------------------
-         */
 
         return new ParseSpecResponse(
                 title,
@@ -451,5 +263,539 @@ public class OpenApiParserService {
                 endpoints,
                 schemas
         );
+    }
+
+    /*
+     * =========================================================
+     * CONTENT
+     * =========================================================
+     */
+
+    private List<MediaTypeDto> parseContent(
+            Content content
+    ) {
+
+        List<MediaTypeDto> contentTypes =
+                new ArrayList<>();
+
+        if (content == null) {
+            return contentTypes;
+        }
+
+        content.forEach(
+                (contentType, mediaType) -> {
+
+                    Schema<?> schema =
+                            mediaType.getSchema();
+
+                    String schemaType = null;
+                    String schemaRef = null;
+
+                    if (schema != null) {
+
+                        schemaType =
+                                schema.getType();
+
+                        schemaRef =
+                                schema.get$ref();
+                    }
+
+                    contentTypes.add(
+                            new MediaTypeDto(
+                                    contentType,
+                                    schemaType,
+                                    schemaRef
+                            )
+                    );
+                }
+        );
+
+        return contentTypes;
+    }
+
+    /*
+     * =========================================================
+     * COMPLETE SCHEMA PROPERTY PARSING
+     * =========================================================
+     *
+     * Handles:
+     *
+     * normal properties
+     * nested objects
+     * direct refs
+     * arrays
+     * array refs
+     * allOf inheritance
+     */
+
+    private List<SchemaPropertyDto> parseSchemaProperties(
+            Schema<?> schema,
+            Map<String, Schema> componentSchemas,
+            Set<String> resolvingSchemas
+    ) {
+
+        List<SchemaPropertyDto> properties =
+                new ArrayList<>();
+
+        if (schema == null) {
+            return properties;
+        }
+
+        /*
+         * First parse normal properties declared directly
+         * on this schema.
+         */
+
+        properties.addAll(
+                parseProperties(
+                        schema,
+                        componentSchemas,
+                        resolvingSchemas
+                )
+        );
+
+        /*
+         * Then process allOf.
+         *
+         * allOf means every listed schema applies, so flattening
+         * inherited properties into our normalized representation
+         * is useful.
+         */
+
+        if (schema.getAllOf() != null) {
+
+            for (Schema<?> allOfSchema
+                    : schema.getAllOf()) {
+
+                if (allOfSchema == null) {
+                    continue;
+                }
+
+                String schemaRef =
+                        allOfSchema.get$ref();
+
+                /*
+                 * allOf:
+                 *   - $ref: '#/components/schemas/User'
+                 */
+
+                if (schemaRef != null) {
+
+                    String referencedSchemaName =
+                            extractSchemaName(schemaRef);
+
+                    if (referencedSchemaName != null
+                            && componentSchemas != null
+                            && componentSchemas.containsKey(
+                            referencedSchemaName
+                    )
+                            && !resolvingSchemas.contains(
+                            referencedSchemaName
+                    )) {
+
+                        Set<String> nextResolvingSchemas =
+                                new HashSet<>(
+                                        resolvingSchemas
+                                );
+
+                        nextResolvingSchemas.add(
+                                referencedSchemaName
+                        );
+
+                        Schema<?> referencedSchema =
+                                componentSchemas.get(
+                                        referencedSchemaName
+                                );
+
+                        properties.addAll(
+                                parseSchemaProperties(
+                                        referencedSchema,
+                                        componentSchemas,
+                                        nextResolvingSchemas
+                                )
+                        );
+                    }
+                } else {
+
+                    /*
+                     * allOf:
+                     *   - type: object
+                     *     properties:
+                     *       employeeId:
+                     *         type: string
+                     */
+
+                    properties.addAll(
+                            parseSchemaProperties(
+                                    allOfSchema,
+                                    componentSchemas,
+                                    new HashSet<>(
+                                            resolvingSchemas
+                                    )
+                            )
+                    );
+                }
+            }
+        }
+
+        return properties;
+    }
+
+    /*
+     * =========================================================
+     * NORMAL / NESTED PROPERTY PARSING
+     * =========================================================
+     */
+
+    private List<SchemaPropertyDto> parseProperties(
+            Schema<?> parentSchema,
+            Map<String, Schema> componentSchemas,
+            Set<String> resolvingSchemas
+    ) {
+
+        List<SchemaPropertyDto> properties =
+                new ArrayList<>();
+
+        if (parentSchema == null
+                || parentSchema.getProperties() == null) {
+
+            return properties;
+        }
+
+        for (Map.Entry<?, ?> propertyEntry
+                : parentSchema.getProperties().entrySet()) {
+
+            String propertyName =
+                    String.valueOf(
+                            propertyEntry.getKey()
+                    );
+
+            Object propertyValue =
+                    propertyEntry.getValue();
+
+            if (!(propertyValue
+                    instanceof Schema<?> propertySchema)) {
+
+                continue;
+            }
+
+            boolean required =
+                    parentSchema.getRequired() != null
+                            && parentSchema
+                            .getRequired()
+                            .contains(propertyName);
+
+            String propertyType =
+                    propertySchema.getType();
+
+            String format =
+                    propertySchema.getFormat();
+
+            String propertyDescription =
+                    propertySchema.getDescription();
+
+            String schemaRef =
+                    propertySchema.get$ref();
+
+            /*
+             * ENUM
+             */
+
+            List<String> enumValues =
+                    new ArrayList<>();
+
+            if (propertySchema.getEnum() != null) {
+
+                for (Object enumValue
+                        : propertySchema.getEnum()) {
+
+                    enumValues.add(
+                            String.valueOf(enumValue)
+                    );
+                }
+            }
+
+            /*
+             * ARRAY
+             */
+
+            String itemType = null;
+            String itemSchemaRef = null;
+
+            if ("array".equals(propertyType)
+                    && propertySchema.getItems() != null) {
+
+                Schema<?> itemSchema =
+                        propertySchema.getItems();
+
+                itemType =
+                        itemSchema.getType();
+
+                itemSchemaRef =
+                        itemSchema.get$ref();
+            }
+
+            List<SchemaPropertyDto> nestedProperties =
+                    new ArrayList<>();
+
+            /*
+             * INLINE OBJECT
+             */
+
+            if ("object".equals(propertyType)
+                    && propertySchema.getProperties() != null) {
+
+                nestedProperties =
+                        parseSchemaProperties(
+                                propertySchema,
+                                componentSchemas,
+                                new HashSet<>(
+                                        resolvingSchemas
+                                )
+                        );
+            }
+
+            /*
+             * DIRECT $ref
+             */
+
+            if (schemaRef != null) {
+
+                String referencedSchemaName =
+                        extractSchemaName(schemaRef);
+
+                if (referencedSchemaName != null
+                        && componentSchemas != null
+                        && componentSchemas.containsKey(
+                        referencedSchemaName
+                )
+                        && !resolvingSchemas.contains(
+                        referencedSchemaName
+                )) {
+
+                    Set<String> nextResolvingSchemas =
+                            new HashSet<>(
+                                    resolvingSchemas
+                            );
+
+                    nextResolvingSchemas.add(
+                            referencedSchemaName
+                    );
+
+                    Schema<?> referencedSchema =
+                            componentSchemas.get(
+                                    referencedSchemaName
+                            );
+
+                    nestedProperties =
+                            parseSchemaProperties(
+                                    referencedSchema,
+                                    componentSchemas,
+                                    nextResolvingSchemas
+                            );
+
+                    if (propertyType == null) {
+                        propertyType =
+                                determineSchemaType(
+                                        referencedSchema
+                                );
+                    }
+                }
+            }
+
+            /*
+             * ARRAY<$ref>
+             */
+
+            if ("array".equals(propertyType)
+                    && itemSchemaRef != null) {
+
+                String referencedSchemaName =
+                        extractSchemaName(
+                                itemSchemaRef
+                        );
+
+                if (referencedSchemaName != null
+                        && componentSchemas != null
+                        && componentSchemas.containsKey(
+                        referencedSchemaName
+                )
+                        && !resolvingSchemas.contains(
+                        referencedSchemaName
+                )) {
+
+                    Set<String> nextResolvingSchemas =
+                            new HashSet<>(
+                                    resolvingSchemas
+                            );
+
+                    nextResolvingSchemas.add(
+                            referencedSchemaName
+                    );
+
+                    Schema<?> referencedSchema =
+                            componentSchemas.get(
+                                    referencedSchemaName
+                            );
+
+                    nestedProperties =
+                            parseSchemaProperties(
+                                    referencedSchema,
+                                    componentSchemas,
+                                    nextResolvingSchemas
+                            );
+                }
+            }
+
+            SchemaPropertyDto property =
+                    new SchemaPropertyDto(
+                            propertyName,
+                            propertyType,
+                            format,
+                            propertyDescription,
+                            required,
+                            schemaRef,
+                            enumValues,
+                            itemType,
+                            itemSchemaRef,
+                            nestedProperties
+                    );
+
+            properties.add(property);
+        }
+
+        return properties;
+    }
+
+    /*
+     * =========================================================
+     * COMPOSITION
+     * =========================================================
+     */
+
+    private SchemaCompositionDto parseComposition(
+            Schema<?> schema
+    ) {
+
+        List<String> allOf =
+                extractCompositionRefs(
+                        schema != null
+                                ? schema.getAllOf()
+                                : null
+                );
+
+        List<String> oneOf =
+                extractCompositionRefs(
+                        schema != null
+                                ? schema.getOneOf()
+                                : null
+                );
+
+        List<String> anyOf =
+                extractCompositionRefs(
+                        schema != null
+                                ? schema.getAnyOf()
+                                : null
+                );
+
+        return new SchemaCompositionDto(
+                allOf,
+                oneOf,
+                anyOf
+        );
+    }
+
+    private List<String> extractCompositionRefs(
+            List<Schema> schemas
+    ) {
+
+        List<String> references =
+                new ArrayList<>();
+
+        if (schemas == null) {
+            return references;
+        }
+
+        for (Schema<?> schema : schemas) {
+
+            if (schema != null
+                    && schema.get$ref() != null) {
+
+                references.add(
+                        schema.get$ref()
+                );
+            }
+        }
+
+        return references;
+    }
+
+    /*
+     * =========================================================
+     * DETERMINE NORMALIZED SCHEMA TYPE
+     * =========================================================
+     */
+
+    private String determineSchemaType(
+            Schema<?> schema
+    ) {
+
+        if (schema == null) {
+            return null;
+        }
+
+        if (schema.getType() != null) {
+            return schema.getType();
+        }
+
+        /*
+         * Composed schemas often omit:
+         *
+         * type: object
+         *
+         * but allOf + object properties effectively represent
+         * an object model.
+         */
+
+        if (schema.getProperties() != null
+                || schema.getAllOf() != null) {
+
+            return "object";
+        }
+
+        return null;
+    }
+
+    /*
+     * =========================================================
+     * $ref NAME EXTRACTION
+     * =========================================================
+     */
+
+    private String extractSchemaName(
+            String schemaRef
+    ) {
+
+        if (schemaRef == null
+                || schemaRef.isBlank()) {
+
+            return null;
+        }
+
+        String prefix =
+                "#/components/schemas/";
+
+        if (!schemaRef.startsWith(prefix)) {
+            return null;
+        }
+
+        String schemaName =
+                schemaRef.substring(
+                        prefix.length()
+                );
+
+        return schemaName.isBlank()
+                ? null
+                : schemaName;
     }
 }
