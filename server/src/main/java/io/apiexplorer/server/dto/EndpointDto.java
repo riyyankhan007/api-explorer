@@ -7,6 +7,7 @@ public record EndpointDto(
         String path,
         String summary,
         String description,
-        List<String> tags
+        List<String> tags,
+        List<ParameterDto> parameters
 ) {
 }
