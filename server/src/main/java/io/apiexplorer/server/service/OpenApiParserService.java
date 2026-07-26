@@ -12,8 +12,8 @@ import io.apiexplorer.server.dto.SchemaPropertyDto;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
-import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 
@@ -278,9 +278,12 @@ public class OpenApiParserService {
                 && openAPI.getComponents().getSchemas() != null) {
 
             for (Map.Entry<String, Schema> schemaEntry
-                    : openAPI.getComponents().getSchemas().entrySet()) {
+                    : openAPI.getComponents()
+                    .getSchemas()
+                    .entrySet()) {
 
-                String schemaName = schemaEntry.getKey();
+                String schemaName =
+                        schemaEntry.getKey();
 
                 Schema<?> componentSchema =
                         schemaEntry.getValue();
@@ -290,18 +293,10 @@ public class OpenApiParserService {
 
                 if (componentSchema.getProperties() != null) {
 
-                    /*
-                     * Swagger's Schema API exposes properties using
-                     * a raw Schema map, so we iterate through the
-                     * entries without assigning it to a raw Map.
-                     */
-
-                    for (Object entryObject
-                            : componentSchema.getProperties()
+                    for (Map.Entry<?, ?> propertyEntry
+                            : componentSchema
+                            .getProperties()
                             .entrySet()) {
-
-                        Map.Entry<?, ?> propertyEntry =
-                                (Map.Entry<?, ?>) entryObject;
 
                         String propertyName =
                                 String.valueOf(
@@ -311,12 +306,15 @@ public class OpenApiParserService {
                         Object propertyValue =
                                 propertyEntry.getValue();
 
-                        if (!(propertyValue instanceof Schema<?> propertySchema)) {
+                        if (!(propertyValue
+                                instanceof Schema<?> propertySchema)) {
                             continue;
                         }
 
                         /*
+                         * -------------------------
                          * REQUIRED
+                         * -------------------------
                          */
 
                         boolean required =
@@ -326,7 +324,9 @@ public class OpenApiParserService {
                                         .contains(propertyName);
 
                         /*
-                         * BASIC PROPERTY INFORMATION
+                         * -------------------------
+                         * BASIC PROPERTY INFO
+                         * -------------------------
                          */
 
                         String propertyType =
@@ -342,7 +342,9 @@ public class OpenApiParserService {
                                 propertySchema.get$ref();
 
                         /*
+                         * -------------------------
                          * ENUM VALUES
+                         * -------------------------
                          */
 
                         List<String> enumValues =
@@ -360,7 +362,45 @@ public class OpenApiParserService {
                         }
 
                         /*
+                         * -------------------------
+                         * ARRAY ITEMS
+                         * -------------------------
+                         *
+                         * Example:
+                         *
+                         * tags:
+                         *   type: array
+                         *   items:
+                         *     type: string
+                         *
+                         * OR:
+                         *
+                         * users:
+                         *   type: array
+                         *   items:
+                         *     $ref: '#/components/schemas/User'
+                         */
+
+                        String itemType = null;
+                        String itemSchemaRef = null;
+
+                        if ("array".equals(propertyType)
+                                && propertySchema.getItems() != null) {
+
+                            Schema<?> itemSchema =
+                                    propertySchema.getItems();
+
+                            itemType =
+                                    itemSchema.getType();
+
+                            itemSchemaRef =
+                                    itemSchema.get$ref();
+                        }
+
+                        /*
+                         * -------------------------
                          * BUILD PROPERTY
+                         * -------------------------
                          */
 
                         SchemaPropertyDto property =
@@ -371,7 +411,9 @@ public class OpenApiParserService {
                                         propertyDescription,
                                         required,
                                         schemaRef,
-                                        enumValues
+                                        enumValues,
+                                        itemType,
+                                        itemSchemaRef
                                 );
 
                         properties.add(property);
@@ -379,7 +421,9 @@ public class OpenApiParserService {
                 }
 
                 /*
+                 * -------------------------
                  * BUILD COMPONENT SCHEMA
+                 * -------------------------
                  */
 
                 SchemaDto schemaDto =

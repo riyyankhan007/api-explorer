@@ -9,6 +9,8 @@ public record SchemaPropertyDto(
         String description,
         boolean required,
         String schemaRef,
-        List<String> enumValues
+        List<String> enumValues,
+        String itemType,
+        String itemSchemaRef
 ) {
 }
