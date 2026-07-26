@@ -177,13 +177,46 @@ function EndpointCard({ endpoint }: EndpointCardProps) {
                     className="response-item"
                     key={response.statusCode}
                   >
-                    <span className="response-status">
-                      {response.statusCode}
-                    </span>
+                    <div className="response-header">
+                      <span className="response-status">
+                        {response.statusCode}
+                      </span>
 
-                    <span className="response-description">
-                      {response.description ?? 'No description'}
-                    </span>
+                      <span className="response-description">
+                        {response.description ?? 'No description'}
+                      </span>
+                    </div>
+
+                    {response.content.length > 0 && (
+                      <div className="response-content-list">
+                        {response.content.map((mediaType) => (
+                          <div
+                            className="response-content-item"
+                            key={mediaType.contentType}
+                          >
+                            <span className="content-type">
+                              {mediaType.contentType}
+                            </span>
+
+                            <span className="content-schema">
+                              {mediaType.type === 'array'
+                                ? `array → ${
+                                    mediaType.schemaRef
+                                      ? mediaType.schemaRef
+                                          .split('/')
+                                          .pop()
+                                      : 'unknown'
+                                  }`
+                                : mediaType.schemaRef
+                                  ? mediaType.schemaRef
+                                      .split('/')
+                                      .pop()
+                                  : mediaType.type ?? 'No schema'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

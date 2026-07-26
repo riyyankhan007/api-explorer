@@ -603,6 +603,34 @@ textarea:focus {
   color: #9ca3af;
   font-size: 12px;
 }
+.response-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.response-content-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  margin-top: 10px;
+  margin-left: 46px;
+}
+
+.response-content-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+
+  padding: 9px 11px;
+
+  border: 1px solid #1f2937;
+  border-radius: 6px;
+
+  background: #030712;
+}
 @media (max-width: 900px) {
   .app {
     padding: 20px;
