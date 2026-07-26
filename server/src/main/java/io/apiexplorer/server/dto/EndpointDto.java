@@ -8,6 +8,8 @@ public record EndpointDto(
         String summary,
         String description,
         List<String> tags,
-        List<ParameterDto> parameters
+        List<ParameterDto> parameters,
+        RequestBodyDto requestBody,
+        List<ApiResponseDto> responses
 ) {
 }

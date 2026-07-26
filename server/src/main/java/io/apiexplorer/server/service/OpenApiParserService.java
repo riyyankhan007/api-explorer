@@ -1,14 +1,25 @@
 package io.apiexplorer.server.service;
 
+import io.apiexplorer.server.dto.ApiResponseDto;
 import io.apiexplorer.server.dto.EndpointDto;
+import io.apiexplorer.server.dto.MediaTypeDto;
 import io.apiexplorer.server.dto.ParameterDto;
 import io.apiexplorer.server.dto.ParseSpecResponse;
+import io.apiexplorer.server.dto.RequestBodyDto;
+import io.apiexplorer.server.dto.SchemaDto;
+import io.apiexplorer.server.dto.SchemaPropertyDto;
+
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
+import io.swagger.v3.oas.models.parameters.RequestBody;
+
 import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
+
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -20,13 +31,17 @@ public class OpenApiParserService {
 
     public ParseSpecResponse parse(String spec) {
 
-        // Parse the raw OpenAPI YAML/JSON
+        /*
+         * -------------------------
+         * PARSE OPENAPI SPEC
+         * -------------------------
+         */
+
         SwaggerParseResult result =
                 new OpenAPIV3Parser().readContents(spec);
 
         OpenAPI openAPI = result.getOpenAPI();
 
-        // Reject invalid OpenAPI specifications
         if (openAPI == null) {
             throw new IllegalArgumentException(
                     "Invalid OpenAPI specification: " +
@@ -34,7 +49,12 @@ public class OpenApiParserService {
             );
         }
 
-        // Extract general API information
+        /*
+         * -------------------------
+         * API METADATA
+         * -------------------------
+         */
+
         String title = openAPI.getInfo() != null
                 ? openAPI.getInfo().getTitle()
                 : null;
@@ -47,15 +67,18 @@ public class OpenApiParserService {
                 ? openAPI.getInfo().getDescription()
                 : null;
 
-        // All parsed endpoints will be stored here
+        /*
+         * -------------------------
+         * ENDPOINTS
+         * -------------------------
+         */
+
         List<EndpointDto> endpoints = new ArrayList<>();
 
-        // Parse paths only if they exist
         if (openAPI.getPaths() != null) {
 
             openAPI.getPaths().forEach((path, pathItem) -> {
 
-                // A path can contain GET, POST, PUT, DELETE, etc.
                 for (Map.Entry<PathItem.HttpMethod, Operation> entry
                         : pathItem.readOperationsMap().entrySet()) {
 
@@ -63,16 +86,13 @@ public class OpenApiParserService {
                     Operation operation = entry.getValue();
 
                     /*
-                     * Parameters belong to THIS specific endpoint.
-                     *
-                     * Example:
-                     *
-                     * GET /users/{id}
-                     *
-                     * id -> path parameter
-                     * includeDetails -> query parameter
+                     * -------------------------
+                     * PARAMETERS
+                     * -------------------------
                      */
-                    List<ParameterDto> parameters = new ArrayList<>();
+
+                    List<ParameterDto> parameters =
+                            new ArrayList<>();
 
                     if (operation.getParameters() != null) {
 
@@ -87,7 +107,7 @@ public class OpenApiParserService {
                                         .getType();
                             }
 
-                            ParameterDto parameterDto =
+                            parameters.add(
                                     new ParameterDto(
                                             parameter.getName(),
                                             parameter.getIn(),
@@ -96,13 +116,137 @@ public class OpenApiParserService {
                                                     parameter.getRequired()
                                             ),
                                             parameter.getDescription()
-                                    );
-
-                            parameters.add(parameterDto);
+                                    )
+                            );
                         }
                     }
 
-                    // Build our normalized endpoint representation
+                    /*
+                     * -------------------------
+                     * REQUEST BODY
+                     * -------------------------
+                     */
+
+                    RequestBodyDto requestBodyDto = null;
+
+                    RequestBody requestBody =
+                            operation.getRequestBody();
+
+                    if (requestBody != null) {
+
+                        List<MediaTypeDto> contentTypes =
+                                new ArrayList<>();
+
+                        Content content =
+                                requestBody.getContent();
+
+                        if (content != null) {
+
+                            content.forEach(
+                                    (contentType, mediaType) -> {
+
+                                        Schema<?> schema =
+                                                mediaType.getSchema();
+
+                                        String schemaType = null;
+                                        String schemaRef = null;
+
+                                        if (schema != null) {
+                                            schemaType =
+                                                    schema.getType();
+
+                                            schemaRef =
+                                                    schema.get$ref();
+                                        }
+
+                                        contentTypes.add(
+                                                new MediaTypeDto(
+                                                        contentType,
+                                                        schemaType,
+                                                        schemaRef
+                                                )
+                                        );
+                                    }
+                            );
+                        }
+
+                        requestBodyDto =
+                                new RequestBodyDto(
+                                        Boolean.TRUE.equals(
+                                                requestBody.getRequired()
+                                        ),
+                                        requestBody.getDescription(),
+                                        contentTypes
+                                );
+                    }
+
+                    /*
+                     * -------------------------
+                     * RESPONSES
+                     * -------------------------
+                     */
+
+                    List<ApiResponseDto> responses =
+                            new ArrayList<>();
+
+                    if (operation.getResponses() != null) {
+
+                        operation.getResponses().forEach(
+                                (statusCode, apiResponse) -> {
+
+                                    List<MediaTypeDto> responseContent =
+                                            new ArrayList<>();
+
+                                    Content content =
+                                            apiResponse.getContent();
+
+                                    if (content != null) {
+
+                                        content.forEach(
+                                                (contentType, mediaType) -> {
+
+                                                    Schema<?> schema =
+                                                            mediaType.getSchema();
+
+                                                    String schemaType = null;
+                                                    String schemaRef = null;
+
+                                                    if (schema != null) {
+                                                        schemaType =
+                                                                schema.getType();
+
+                                                        schemaRef =
+                                                                schema.get$ref();
+                                                    }
+
+                                                    responseContent.add(
+                                                            new MediaTypeDto(
+                                                                    contentType,
+                                                                    schemaType,
+                                                                    schemaRef
+                                                            )
+                                                    );
+                                                }
+                                        );
+                                    }
+
+                                    responses.add(
+                                            new ApiResponseDto(
+                                                    statusCode,
+                                                    apiResponse.getDescription(),
+                                                    responseContent
+                                            )
+                                    );
+                                }
+                        );
+                    }
+
+                    /*
+                     * -------------------------
+                     * BUILD ENDPOINT
+                     * -------------------------
+                     */
+
                     EndpointDto endpoint =
                             new EndpointDto(
                                     method.name(),
@@ -112,7 +256,9 @@ public class OpenApiParserService {
                                     operation.getTags() != null
                                             ? operation.getTags()
                                             : List.of(),
-                                    parameters
+                                    parameters,
+                                    requestBodyDto,
+                                    responses
                             );
 
                     endpoints.add(endpoint);
@@ -120,12 +266,146 @@ public class OpenApiParserService {
             });
         }
 
-        // Return our normalized API specification
+        /*
+         * -------------------------
+         * COMPONENT SCHEMAS
+         * -------------------------
+         */
+
+        List<SchemaDto> schemas = new ArrayList<>();
+
+        if (openAPI.getComponents() != null
+                && openAPI.getComponents().getSchemas() != null) {
+
+            for (Map.Entry<String, Schema> schemaEntry
+                    : openAPI.getComponents().getSchemas().entrySet()) {
+
+                String schemaName = schemaEntry.getKey();
+
+                Schema<?> componentSchema =
+                        schemaEntry.getValue();
+
+                List<SchemaPropertyDto> properties =
+                        new ArrayList<>();
+
+                if (componentSchema.getProperties() != null) {
+
+                    /*
+                     * Swagger's Schema API exposes properties using
+                     * a raw Schema map, so we iterate through the
+                     * entries without assigning it to a raw Map.
+                     */
+
+                    for (Object entryObject
+                            : componentSchema.getProperties()
+                            .entrySet()) {
+
+                        Map.Entry<?, ?> propertyEntry =
+                                (Map.Entry<?, ?>) entryObject;
+
+                        String propertyName =
+                                String.valueOf(
+                                        propertyEntry.getKey()
+                                );
+
+                        Object propertyValue =
+                                propertyEntry.getValue();
+
+                        if (!(propertyValue instanceof Schema<?> propertySchema)) {
+                            continue;
+                        }
+
+                        /*
+                         * REQUIRED
+                         */
+
+                        boolean required =
+                                componentSchema.getRequired() != null
+                                        && componentSchema
+                                        .getRequired()
+                                        .contains(propertyName);
+
+                        /*
+                         * BASIC PROPERTY INFORMATION
+                         */
+
+                        String propertyType =
+                                propertySchema.getType();
+
+                        String format =
+                                propertySchema.getFormat();
+
+                        String propertyDescription =
+                                propertySchema.getDescription();
+
+                        String schemaRef =
+                                propertySchema.get$ref();
+
+                        /*
+                         * ENUM VALUES
+                         */
+
+                        List<String> enumValues =
+                                new ArrayList<>();
+
+                        if (propertySchema.getEnum() != null) {
+
+                            for (Object enumValue
+                                    : propertySchema.getEnum()) {
+
+                                enumValues.add(
+                                        String.valueOf(enumValue)
+                                );
+                            }
+                        }
+
+                        /*
+                         * BUILD PROPERTY
+                         */
+
+                        SchemaPropertyDto property =
+                                new SchemaPropertyDto(
+                                        propertyName,
+                                        propertyType,
+                                        format,
+                                        propertyDescription,
+                                        required,
+                                        schemaRef,
+                                        enumValues
+                                );
+
+                        properties.add(property);
+                    }
+                }
+
+                /*
+                 * BUILD COMPONENT SCHEMA
+                 */
+
+                SchemaDto schemaDto =
+                        new SchemaDto(
+                                schemaName,
+                                componentSchema.getType(),
+                                componentSchema.getDescription(),
+                                properties
+                        );
+
+                schemas.add(schemaDto);
+            }
+        }
+
+        /*
+         * -------------------------
+         * BUILD RESPONSE
+         * -------------------------
+         */
+
         return new ParseSpecResponse(
                 title,
                 version,
                 description,
-                endpoints
+                endpoints,
+                schemas
         );
     }
 }
