@@ -6,6 +6,7 @@ public record ParseSpecResponse(
         String title,
         String version,
         String description,
+        List<ServerDto> servers,
         List<EndpointDto> endpoints,
         List<SchemaDto> schemas
 ) {

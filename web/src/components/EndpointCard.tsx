@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { Endpoint } from '../types/api'
+import TryItPanel from './TryItPanel'
 
 interface EndpointCardProps {
   endpoint: Endpoint
+  serverUrl: string
 }
 
 function getSchemaName(ref: string | null): string | null {
@@ -35,7 +37,10 @@ function getMediaTypeSchema(
   )
 }
 
-function EndpointCard({ endpoint }: EndpointCardProps) {
+function EndpointCard({
+  endpoint,
+  serverUrl,
+}: EndpointCardProps) {
   const [expanded, setExpanded] = useState(false)
 
   return (
@@ -178,25 +183,27 @@ function EndpointCard({ endpoint }: EndpointCardProps) {
               )}
 
               <div className="request-content-list">
-                {endpoint.requestBody.content.map((mediaType) => (
-                  <div
-                    className="request-content-item"
-                    key={mediaType.contentType}
-                  >
-                    <span className="content-type">
-                      {mediaType.contentType}
-                    </span>
+                {endpoint.requestBody.content.map(
+                  (mediaType) => (
+                    <div
+                      className="request-content-item"
+                      key={mediaType.contentType}
+                    >
+                      <span className="content-type">
+                        {mediaType.contentType}
+                      </span>
 
-                    <span className="content-schema">
-                      {getMediaTypeSchema(
-                        mediaType.schemaType,
-                        mediaType.schemaRef,
-                        mediaType.itemType,
-                        mediaType.itemSchemaRef
-                      )}
-                    </span>
-                  </div>
-                ))}
+                      <span className="content-schema">
+                        {getMediaTypeSchema(
+                          mediaType.schemaType,
+                          mediaType.schemaRef,
+                          mediaType.itemType,
+                          mediaType.itemSchemaRef
+                        )}
+                      </span>
+                    </div>
+                  )
+                )}
               </div>
             </section>
           )}
@@ -218,31 +225,34 @@ function EndpointCard({ endpoint }: EndpointCardProps) {
                       </span>
 
                       <span className="response-description">
-                        {response.description ?? 'No description'}
+                        {response.description ??
+                          'No description'}
                       </span>
                     </div>
 
                     {response.content.length > 0 && (
                       <div className="response-content-list">
-                        {response.content.map((mediaType) => (
-                          <div
-                            className="response-content-item"
-                            key={mediaType.contentType}
-                          >
-                            <span className="content-type">
-                              {mediaType.contentType}
-                            </span>
+                        {response.content.map(
+                          (mediaType) => (
+                            <div
+                              className="response-content-item"
+                              key={mediaType.contentType}
+                            >
+                              <span className="content-type">
+                                {mediaType.contentType}
+                              </span>
 
-                            <span className="content-schema">
-                              {getMediaTypeSchema(
-                                mediaType.schemaType,
-                                mediaType.schemaRef,
-                                mediaType.itemType,
-                                mediaType.itemSchemaRef
-                              )}
-                            </span>
-                          </div>
-                        ))}
+                              <span className="content-schema">
+                                {getMediaTypeSchema(
+                                  mediaType.schemaType,
+                                  mediaType.schemaRef,
+                                  mediaType.itemType,
+                                  mediaType.itemSchemaRef
+                                )}
+                              </span>
+                            </div>
+                          )
+                        )}
                       </div>
                     )}
                   </div>
@@ -250,6 +260,12 @@ function EndpointCard({ endpoint }: EndpointCardProps) {
               </div>
             </section>
           )}
+
+          {/* Try It */}
+          <TryItPanel
+            endpoint={endpoint}
+            serverUrl={serverUrl}
+          />
 
         </div>
       )}

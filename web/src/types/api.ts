@@ -2,6 +2,7 @@ export interface ParseSpecResponse {
   title: string | null
   version: string | null
   description: string | null
+  servers: Server[]
   endpoints: Endpoint[]
   schemas: Schema[]
 }
@@ -38,6 +39,10 @@ export interface ApiResponse {
   description: string | null
   content: MediaType[]
 }
+export interface Server {
+  url: string
+  description: string | null
+}
 
 export interface MediaType {
   contentType: string
@@ -72,4 +77,18 @@ export interface SchemaComposition {
   allOf: string[]
   oneOf: string[]
   anyOf: string[]
+}
+
+export interface ExecuteRequest {
+  method: string
+  url: string
+  headers: Record<string, string>
+  body: string | null
+}
+
+export interface ExecuteResponse {
+  status: number
+  headers: Record<string, string[]>
+  body: string
+  durationMs: number
 }

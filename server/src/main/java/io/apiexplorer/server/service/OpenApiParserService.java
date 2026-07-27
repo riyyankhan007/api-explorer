@@ -9,6 +9,7 @@ import io.apiexplorer.server.dto.RequestBodyDto;
 import io.apiexplorer.server.dto.SchemaCompositionDto;
 import io.apiexplorer.server.dto.SchemaDto;
 import io.apiexplorer.server.dto.SchemaPropertyDto;
+import io.apiexplorer.server.dto.ServerDto;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -63,6 +64,30 @@ public class OpenApiParserService {
         String description = openAPI.getInfo() != null
                 ? openAPI.getInfo().getDescription()
                 : null;
+
+        /*
+         * =========================================================
+         * SERVERS
+         * =========================================================
+         */
+
+        List<ServerDto> servers = new ArrayList<>();
+
+        if (openAPI.getServers() != null) {
+
+            openAPI.getServers().forEach(server -> {
+
+                if (server != null && server.getUrl() != null) {
+
+                    servers.add(
+                            new ServerDto(
+                                    server.getUrl(),
+                                    server.getDescription()
+                            )
+                    );
+                }
+            });
+        }
 
         /*
          * =========================================================
@@ -264,6 +289,7 @@ public class OpenApiParserService {
                 title,
                 version,
                 description,
+                servers,
                 endpoints,
                 schemas
         );
