@@ -41,8 +41,10 @@ export interface ApiResponse {
 
 export interface MediaType {
   contentType: string
+  schemaType: string | null
   schemaRef: string | null
-  type: string | null
+  itemType: string | null
+  itemSchemaRef: string | null
 }
 
 export interface Schema {

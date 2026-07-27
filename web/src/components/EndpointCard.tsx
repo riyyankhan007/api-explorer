@@ -5,6 +5,36 @@ interface EndpointCardProps {
   endpoint: Endpoint
 }
 
+function getSchemaName(ref: string | null): string | null {
+  if (!ref) {
+    return null
+  }
+
+  return ref.split('/').pop() ?? ref
+}
+
+function getMediaTypeSchema(
+  schemaType: string | null,
+  schemaRef: string | null,
+  itemType: string | null,
+  itemSchemaRef: string | null
+): string {
+  if (schemaType === 'array') {
+    const itemSchema =
+      getSchemaName(itemSchemaRef) ??
+      itemType ??
+      'unknown'
+
+    return `array → ${itemSchema}`
+  }
+
+  return (
+    getSchemaName(schemaRef) ??
+    schemaType ??
+    'No schema'
+  )
+}
+
 function EndpointCard({ endpoint }: EndpointCardProps) {
   const [expanded, setExpanded] = useState(false)
 
@@ -14,7 +44,9 @@ function EndpointCard({ endpoint }: EndpointCardProps) {
         className="endpoint-header"
         onClick={() => setExpanded(!expanded)}
       >
-        <span className={`method method-${endpoint.method.toLowerCase()}`}>
+        <span
+          className={`method method-${endpoint.method.toLowerCase()}`}
+        >
           {endpoint.method}
         </span>
 
@@ -50,7 +82,7 @@ function EndpointCard({ endpoint }: EndpointCardProps) {
             </div>
           )}
 
-          {/* Endpoint summary counts */}
+          {/* Endpoint counts */}
           <div className="endpoint-counts">
             <span>
               {endpoint.parameters.length} Parameters
@@ -89,7 +121,7 @@ function EndpointCard({ endpoint }: EndpointCardProps) {
 
                       <span className="parameter-type">
                         {parameter.schemaRef
-                          ? parameter.schemaRef.split('/').pop()
+                          ? getSchemaName(parameter.schemaRef)
                           : parameter.type ?? 'unknown'}
 
                         {parameter.format &&
@@ -156,9 +188,12 @@ function EndpointCard({ endpoint }: EndpointCardProps) {
                     </span>
 
                     <span className="content-schema">
-                      {mediaType.schemaRef
-                        ? mediaType.schemaRef.split('/').pop()
-                        : mediaType.type ?? 'No schema'}
+                      {getMediaTypeSchema(
+                        mediaType.schemaType,
+                        mediaType.schemaRef,
+                        mediaType.itemType,
+                        mediaType.itemSchemaRef
+                      )}
                     </span>
                   </div>
                 ))}
@@ -199,19 +234,12 @@ function EndpointCard({ endpoint }: EndpointCardProps) {
                             </span>
 
                             <span className="content-schema">
-                              {mediaType.type === 'array'
-                                ? `array → ${
-                                    mediaType.schemaRef
-                                      ? mediaType.schemaRef
-                                          .split('/')
-                                          .pop()
-                                      : 'unknown'
-                                  }`
-                                : mediaType.schemaRef
-                                  ? mediaType.schemaRef
-                                      .split('/')
-                                      .pop()
-                                  : mediaType.type ?? 'No schema'}
+                              {getMediaTypeSchema(
+                                mediaType.schemaType,
+                                mediaType.schemaRef,
+                                mediaType.itemType,
+                                mediaType.itemSchemaRef
+                              )}
                             </span>
                           </div>
                         ))}

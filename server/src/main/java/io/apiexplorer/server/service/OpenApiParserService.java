@@ -40,7 +40,6 @@ public class OpenApiParserService {
             );
         }
 
-
         SwaggerParseResult result =
                 new OpenAPIV3Parser().readContents(spec);
 
@@ -99,11 +98,22 @@ public class OpenApiParserService {
                                 : operation.getParameters()) {
 
                             String type = null;
+                            String format = null;
+                            String schemaRef = null;
 
                             if (parameter.getSchema() != null) {
-                                type = parameter
-                                        .getSchema()
-                                        .getType();
+
+                                Schema<?> parameterSchema =
+                                        parameter.getSchema();
+
+                                type =
+                                        parameterSchema.getType();
+
+                                format =
+                                        parameterSchema.getFormat();
+
+                                schemaRef =
+                                        parameterSchema.get$ref();
                             }
 
                             parameters.add(
@@ -111,6 +121,8 @@ public class OpenApiParserService {
                                             parameter.getName(),
                                             parameter.getIn(),
                                             type,
+                                            format,
+                                            schemaRef,
                                             Boolean.TRUE.equals(
                                                     parameter.getRequired()
                                             ),
@@ -225,20 +237,12 @@ public class OpenApiParserService {
 
                 resolvingSchemas.add(schemaName);
 
-                /*
-                 * Normal properties + inherited allOf properties.
-                 */
-
                 List<SchemaPropertyDto> properties =
                         parseSchemaProperties(
                                 componentSchema,
                                 componentSchemas,
                                 resolvingSchemas
                         );
-
-                /*
-                 * Capture allOf / oneOf / anyOf references.
-                 */
 
                 SchemaCompositionDto composition =
                         parseComposition(componentSchema);
@@ -290,6 +294,8 @@ public class OpenApiParserService {
 
                     String schemaType = null;
                     String schemaRef = null;
+                    String itemType = null;
+                    String itemSchemaRef = null;
 
                     if (schema != null) {
 
@@ -298,13 +304,32 @@ public class OpenApiParserService {
 
                         schemaRef =
                                 schema.get$ref();
+
+                        /*
+                         * ARRAY CONTENT
+                         */
+
+                        if ("array".equals(schemaType)
+                                && schema.getItems() != null) {
+
+                            Schema<?> itemSchema =
+                                    schema.getItems();
+
+                            itemType =
+                                    itemSchema.getType();
+
+                            itemSchemaRef =
+                                    itemSchema.get$ref();
+                        }
                     }
 
                     contentTypes.add(
                             new MediaTypeDto(
                                     contentType,
                                     schemaType,
-                                    schemaRef
+                                    schemaRef,
+                                    itemType,
+                                    itemSchemaRef
                             )
                     );
                 }
@@ -315,17 +340,8 @@ public class OpenApiParserService {
 
     /*
      * =========================================================
-     * COMPLETE SCHEMA PROPERTY PARSING
+     * SCHEMA PROPERTY PARSING
      * =========================================================
-     *
-     * Handles:
-     *
-     * normal properties
-     * nested objects
-     * direct refs
-     * arrays
-     * array refs
-     * allOf inheritance
      */
 
     private List<SchemaPropertyDto> parseSchemaProperties(
@@ -341,11 +357,6 @@ public class OpenApiParserService {
             return properties;
         }
 
-        /*
-         * First parse normal properties declared directly
-         * on this schema.
-         */
-
         properties.addAll(
                 parseProperties(
                         schema,
@@ -355,11 +366,7 @@ public class OpenApiParserService {
         );
 
         /*
-         * Then process allOf.
-         *
-         * allOf means every listed schema applies, so flattening
-         * inherited properties into our normalized representation
-         * is useful.
+         * ALLOF INHERITANCE
          */
 
         if (schema.getAllOf() != null) {
@@ -373,11 +380,6 @@ public class OpenApiParserService {
 
                 String schemaRef =
                         allOfSchema.get$ref();
-
-                /*
-                 * allOf:
-                 *   - $ref: '#/components/schemas/User'
-                 */
 
                 if (schemaRef != null) {
 
@@ -415,15 +417,8 @@ public class OpenApiParserService {
                                 )
                         );
                     }
-                } else {
 
-                    /*
-                     * allOf:
-                     *   - type: object
-                     *     properties:
-                     *       employeeId:
-                     *         type: string
-                     */
+                } else {
 
                     properties.addAll(
                             parseSchemaProperties(
@@ -556,7 +551,7 @@ public class OpenApiParserService {
             }
 
             /*
-             * DIRECT $ref
+             * DIRECT $REF
              */
 
             if (schemaRef != null) {
@@ -604,7 +599,7 @@ public class OpenApiParserService {
             }
 
             /*
-             * ARRAY<$ref>
+             * ARRAY<$REF>
              */
 
             if ("array".equals(propertyType)
@@ -732,7 +727,7 @@ public class OpenApiParserService {
 
     /*
      * =========================================================
-     * DETERMINE NORMALIZED SCHEMA TYPE
+     * DETERMINE SCHEMA TYPE
      * =========================================================
      */
 
@@ -748,15 +743,6 @@ public class OpenApiParserService {
             return schema.getType();
         }
 
-        /*
-         * Composed schemas often omit:
-         *
-         * type: object
-         *
-         * but allOf + object properties effectively represent
-         * an object model.
-         */
-
         if (schema.getProperties() != null
                 || schema.getAllOf() != null) {
 
@@ -768,7 +754,7 @@ public class OpenApiParserService {
 
     /*
      * =========================================================
-     * $ref NAME EXTRACTION
+     * $REF NAME EXTRACTION
      * =========================================================
      */
 
