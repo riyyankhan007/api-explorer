@@ -1,5 +1,8 @@
 package io.apiexplorer.server.service;
 
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.apiexplorer.server.dto.SecuritySchemeDto;
 import io.apiexplorer.server.dto.ApiResponseDto;
 import io.apiexplorer.server.dto.EndpointDto;
 import io.apiexplorer.server.dto.MediaTypeDto;
@@ -210,6 +213,46 @@ public class OpenApiParserService {
                                 }
                         );
                     }
+                    List<SecuritySchemeDto> securitySchemes =
+                            new ArrayList<>();
+
+                    List<SecurityRequirement> requirements =
+                            operation.getSecurity() != null
+                                    ? operation.getSecurity()
+                                    : openAPI.getSecurity();
+
+                    if (requirements != null
+                            && openAPI.getComponents() != null
+                            && openAPI.getComponents().getSecuritySchemes() != null) {
+
+                        Map<String, SecurityScheme> availableSchemes =
+                                openAPI.getComponents().getSecuritySchemes();
+
+                        for (SecurityRequirement requirement : requirements) {
+
+                            for (String schemeName : requirement.keySet()) {
+
+                                SecurityScheme scheme =
+                                        availableSchemes.get(schemeName);
+
+                                if (scheme != null) {
+
+                                    securitySchemes.add(
+                                            new SecuritySchemeDto(
+                                                    scheme.getType() != null
+                                                            ? scheme.getType().toString()
+                                                            : null,
+                                                    scheme.getScheme(),
+                                                    scheme.getName(),
+                                                    scheme.getIn() != null
+                                                            ? scheme.getIn().toString()
+                                                            : null
+                                            )
+                                    );
+                                }
+                            }
+                        }
+                    }
 
                     EndpointDto endpoint =
                             new EndpointDto(
@@ -222,7 +265,8 @@ public class OpenApiParserService {
                                             : List.of(),
                                     parameters,
                                     requestBodyDto,
-                                    responses
+                                    responses,
+                                    securitySchemes
                             );
 
                     endpoints.add(endpoint);

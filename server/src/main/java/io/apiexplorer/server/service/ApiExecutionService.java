@@ -28,7 +28,6 @@ public class ApiExecutionService {
     public ExecuteResponseDto execute(
             ExecuteRequestDto request
     ) {
-
         validateRequest(request);
 
         try {
@@ -50,6 +49,58 @@ public class ApiExecutionService {
                             header.getKey(),
                             header.getValue()
                     );
+                }
+            }
+            /*
+             * AUTHENTICATION
+             */
+            if (request.auth() != null && request.auth().type() != null) {
+
+                switch (request.auth().type()) {
+
+                    case BEARER -> {
+                        if (request.auth().token() != null &&
+                                !request.auth().token().isBlank()) {
+
+                            requestBuilder.header(
+                                    "Authorization",
+                                    "Bearer " + request.auth().token()
+                            );
+                        }
+                    }
+
+                    case BASIC -> {
+                        if (request.auth().username() != null &&
+                                request.auth().password() != null) {
+
+                            String credentials =
+                                    request.auth().username() + ":" + request.auth().password();
+
+                            String encoded =
+                                    java.util.Base64.getEncoder()
+                                            .encodeToString(credentials.getBytes());
+
+                            requestBuilder.header(
+                                    "Authorization",
+                                    "Basic " + encoded
+                            );
+                        }
+                    }
+
+                    case API_KEY -> {
+                        if (request.auth().apiKeyName() != null &&
+                                request.auth().apiKeyValue() != null) {
+
+                            requestBuilder.header(
+                                    request.auth().apiKeyName(),
+                                    request.auth().apiKeyValue()
+                            );
+                        }
+                    }
+
+                    case NONE -> {
+                        // No authentication
+                    }
                 }
             }
 

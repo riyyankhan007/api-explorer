@@ -10,6 +10,7 @@ public record EndpointDto(
         List<String> tags,
         List<ParameterDto> parameters,
         RequestBodyDto requestBody,
-        List<ApiResponseDto> responses
+        List<ApiResponseDto> responses,
+        List<SecuritySchemeDto> security
 ) {
 }

@@ -84,6 +84,18 @@ export interface ExecuteRequest {
   url: string
   headers: Record<string, string>
   body: string | null
+
+  auth?: {
+    type: 'NONE' | 'BEARER' | 'BASIC' | 'API_KEY'
+
+    token?: string
+
+    username?: string
+    password?: string
+
+    apiKeyName?: string
+    apiKeyValue?: string
+  }
 }
 
 export interface ExecuteResponse {

@@ -1531,3 +1531,73 @@ button {
     min-height: 400px;
   }
 }
+/* ==========================
+   Try It Authentication
+   ========================== */
+
+.try-it-auth-section {
+    margin-top: 28px;
+}
+
+.try-it-auth-section h5 {
+    margin-bottom: 12px;
+}
+
+/* Don't make the dropdown span the whole card */
+.try-it-auth-section select {
+    width: 300px;
+    max-width: 100%;
+}
+
+.try-it-auth-fields {
+    margin-top: 18px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    width: 500px;
+    max-width: 100%;
+}
+
+.try-it-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #b6c2d9;
+}
+
+.try-it-input,
+.try-it-auth-section select {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid #2d3b55;
+    background: #0b1120;
+    color: #f8fafc;
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.try-it-input::placeholder {
+    color: #6b7280;
+}
+
+.try-it-input:focus,
+.try-it-auth-section select:focus {
+    border-color: #3b82f6;
+}
+.try-it-auth-grid {
+    margin-top: 18px;
+
+    display: grid;
+
+    grid-template-columns: 220px 320px;
+
+    gap: 18px;
+}
+
+.try-it-auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}

@@ -5,10 +5,6 @@ import type {
 } from '../types/api'
 import { executeApiRequest } from '../services/api'
 
-interface TryItPanelProps {
-  endpoint: Endpoint
-  serverUrl: string
-}
 
 function TryItPanel({
   endpoint,
@@ -19,6 +15,14 @@ function TryItPanel({
   >({})
 
   const [requestBody, setRequestBody] = useState('')
+  const [auth, setAuth] = useState({
+    type: 'NONE',
+    token: '',
+    username: '',
+    password: '',
+    apiKeyName: 'X-API-Key',
+    apiKeyValue: '',
+  })
 
   const [response, setResponse] =
     useState<ExecuteResponse | null>(null)
@@ -181,6 +185,7 @@ function TryItPanel({
   }
 
   async function handleExecute() {
+      console.log("HANDLE EXECUTE CALLED");
     setError(null)
     setResponse(null)
 
@@ -235,7 +240,6 @@ function TryItPanel({
             contentType
         }
       }
-
       const result =
         await executeApiRequest({
           method: endpoint.method,
@@ -245,8 +249,9 @@ function TryItPanel({
             endpoint.requestBody
               ? requestBody.trim() || null
               : null,
-        })
 
+          auth,
+        })
       setResponse(result)
     } catch (err) {
       setError(
@@ -386,6 +391,131 @@ function TryItPanel({
       </div>
 
       {/* Execute */}
+      <div className="try-it-auth-section">
+        <h5>Authentication</h5>
+
+        <select
+          value={auth.type}
+          onChange={(e) =>
+            setAuth({
+              ...auth,
+              type: e.target.value,
+            })
+          }
+        >
+          <option value="NONE">None</option>
+          <option value="BEARER">Bearer Token</option>
+          <option value="BASIC">Basic Auth</option>
+          <option value="API_KEY">API Key</option>
+        </select>
+                {auth.type === 'BEARER' && (
+                  <div className="try-it-auth-fields">
+
+                    <label className="try-it-label">
+                      Bearer Token
+                    </label>
+
+                    <input
+                      className="try-it-input"
+                      type="password"
+                      placeholder="Enter bearer token"
+                      value={auth.token}
+                      onChange={(e) =>
+                        setAuth({
+                          ...auth,
+                          token: e.target.value,
+                        })
+                      }
+                    />
+
+                  </div>
+                )}
+            {auth.type === 'BASIC' && (
+              <div className="try-it-auth-grid">
+
+                <div className="try-it-auth-field">
+                  <label className="try-it-label">
+                    Username
+                  </label>
+
+                  <input
+                    className="try-it-input"
+                    type="text"
+                    value={auth.username}
+                    placeholder="Username"
+                    onChange={(e) =>
+                      setAuth({
+                        ...auth,
+                        username: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="try-it-auth-field">
+                  <label className="try-it-label">
+                    Password
+                  </label>
+
+                  <input
+                    className="try-it-input"
+                    type="password"
+                    value={auth.password}
+                    placeholder="Password"
+                    onChange={(e) =>
+                      setAuth({
+                        ...auth,
+                        password: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+
+              </div>
+            )}
+        {auth.type === 'API_KEY' && (
+          <div className="try-it-auth-grid">
+
+            <div className="try-it-auth-field">
+              <label className="try-it-label">
+                Header Name
+              </label>
+
+              <input
+                className="try-it-input"
+                type="text"
+                value={auth.apiKeyName}
+                onChange={(e) =>
+                  setAuth({
+                    ...auth,
+                    apiKeyName: e.target.value,
+                  })
+                }
+              />
+            </div>
+
+            <div className="try-it-auth-field">
+              <label className="try-it-label">
+                API Key
+              </label>
+
+              <input
+                className="try-it-input"
+                type="password"
+                value={auth.apiKeyValue}
+                placeholder="Enter API Key"
+                onChange={(e) =>
+                  setAuth({
+                    ...auth,
+                    apiKeyValue: e.target.value,
+                  })
+                }
+              />
+            </div>
+
+          </div>
+        )}
+      </div>
 
       <div className="try-it-actions">
         <button
