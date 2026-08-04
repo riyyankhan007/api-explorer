@@ -1,0 +1,296 @@
+/* ==========================================
+   LANDING PAGE
+========================================== */
+
+.landing-page {
+    position: relative;
+    overflow: hidden;
+
+    min-height: 100vh;
+
+    background: linear-gradient(
+        180deg,
+        #050816 0%,
+        #0b1020 60%,
+        #050816 100%
+    );
+
+    color: #ffffff;
+}
+
+/* Background Glow */
+
+.landing-page::before {
+
+    content: "";
+
+    position: absolute;
+
+    width: 550px;
+    height: 550px;
+
+    border-radius: 50%;
+
+    background: #2563eb;
+
+    filter: blur(180px);
+
+    opacity: .12;
+
+    top: -220px;
+    left: -220px;
+
+}
+
+.landing-page::after {
+
+    content: "";
+
+    position: absolute;
+
+    width: 500px;
+    height: 500px;
+
+    border-radius: 50%;
+
+    background: #7c3aed;
+
+    filter: blur(180px);
+
+    opacity: .10;
+
+    bottom: -200px;
+    right: -200px;
+
+}
+
+/* ==========================================
+   NAVBAR
+========================================== */
+
+.landing-navbar {
+
+    position: relative;
+    z-index: 2;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 24px 90px;
+
+    border-bottom: 1px solid rgba(255,255,255,.08);
+
+}
+
+.landing-navbar h2 {
+
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: .4px;
+
+}
+
+/* ==========================================
+   NAVBAR BUTTON
+========================================== */
+
+.launch-button {
+
+    text-decoration: none;
+
+    color: white;
+
+    padding: 14px 30px;
+
+    border-radius: 12px;
+
+    font-weight: 600;
+
+    background: linear-gradient(
+        135deg,
+        #2563eb,
+        #3b82f6
+    );
+
+    transition: all .30s ease;
+
+    box-shadow:
+            0 8px 24px rgba(37,99,235,.35);
+
+}
+
+.launch-button:hover {
+
+    transform: translateY(-3px);
+
+    box-shadow:
+            0 20px 40px rgba(37,99,235,.45);
+
+}
+
+/* ==========================================
+   HERO
+========================================== */
+
+.hero {
+
+    position: relative;
+    z-index: 2;
+
+    max-width: 980px;
+
+    margin: auto;
+
+    padding-top: 90px;
+
+    text-align: center;
+
+}
+
+.hero-tag {
+
+    display: inline-block;
+
+    padding: 10px 22px;
+
+    border-radius: 999px;
+
+    background: rgba(37,99,235,.15);
+
+    color: #60a5fa;
+
+    font-size: 15px;
+
+    font-weight: 600;
+
+    margin-bottom: 30px;
+
+}
+
+.hero h1 {
+
+    font-size: 74px;
+
+    font-weight: 800;
+
+    line-height: 1.05;
+
+    margin-bottom: 30px;
+
+    background: linear-gradient(
+            90deg,
+            #60a5fa,
+            #3b82f6,
+            #ffffff
+    );
+
+    -webkit-background-clip: text;
+
+    -webkit-text-fill-color: transparent;
+
+}
+
+.hero-description {
+
+    max-width: 760px;
+
+    margin: auto;
+
+    color: #94a3b8;
+
+    font-size: 22px;
+
+    line-height: 1.8;
+
+    margin-bottom: 55px;
+
+}
+
+.hero-button {
+
+    display: inline-block;
+
+    text-decoration: none;
+
+    color: white;
+
+    background: linear-gradient(
+            135deg,
+            #2563eb,
+            #3b82f6
+    );
+
+    padding: 20px 44px;
+
+    border-radius: 14px;
+
+    font-size: 18px;
+
+    font-weight: 700;
+
+    transition: .30s ease;
+
+    box-shadow:
+            0 10px 30px rgba(37,99,235,.35);
+
+}
+
+.hero-button:hover {
+
+    transform: translateY(-4px);
+
+    box-shadow:
+            0 24px 45px rgba(37,99,235,.50);
+
+}
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 900px) {
+
+    .landing-navbar {
+
+        padding: 20px 30px;
+
+    }
+
+    .hero {
+
+        padding: 60px 30px;
+
+    }
+
+    .hero h1 {
+
+        font-size: 48px;
+
+    }
+
+    .hero-description {
+
+        font-size: 18px;
+
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .landing-navbar {
+
+        flex-direction: column;
+
+        gap: 20px;
+
+    }
+
+    .hero h1 {
+
+        font-size: 38px;
+
+    }
+
+}
