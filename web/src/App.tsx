@@ -1,245 +1,84 @@
-import { useState } from 'react'
-import { parseOpenApiSpec } from './services/api'
-import type { ParseSpecResponse } from './types/api'
-import EndpointCard from './components/EndpointCard'
-import SchemaCard from './components/SchemaCard'
-import SpecModal from './components/SpecModal'
-import './App.css'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+} from "react-router-dom";
+
+import LandingPage from "./pages/LandingPage";
+import Dashboard from "./pages/Dashboard";
+import ApiWorkbenchPage from "./pages/ApiWorkbenchPage";
+import CollectionsPage from "./pages/CollectionsPage";
+import HistoryPage from "./pages/HistoryPage";
+import EnvironmentPage from "./pages/EnvironmentPage";
+import ContractValidationPage from "./pages/ContractValidationPage";
+import HealthPage from "./pages/HealthPage";
+import AiAssistantPage from "./pages/AiAssistantPage";
+import SettingsPage from "./pages/SettingsPage";
+
+import Layout from "./layout/Layout";
 
 function App() {
-  const [spec, setSpec] = useState('')
-  const [result, setResult] = useState<ParseSpecResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [isSpecModalOpen, setIsSpecModalOpen] = useState(false)
-
-  function handleOpenSpecModal() {
-    setError(null)
-    setIsSpecModalOpen(true)
-  }
-
-  function handleCloseSpecModal() {
-    if (loading) return
-
-    setError(null)
-    setIsSpecModalOpen(false)
-  }
-
-  async function handleParse() {
-    if (!spec.trim()) return
-
-    setLoading(true)
-    setError(null)
-
-    try {
-      const parsed = await parseOpenApiSpec(spec)
-
-      setResult(parsed)
-      setIsSpecModalOpen(false)
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Something went wrong'
-      )
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const serverUrl =
-    result?.servers?.[0]?.url ?? ''
-
   return (
-    <main className="app">
+    <BrowserRouter>
+      <Routes>
 
-      <header className="header">
-        <div className="header-content">
+        <Route
+          path="/"
+          element={<LandingPage />}
+        />
 
-          <div className="brand">
-            <h1>API Explorer</h1>
+        <Route element={<Layout />}>
 
-            <p>
-              Explore OpenAPI specifications visually.
-            </p>
-          </div>
+          <Route
+            path="/dashboard"
+            element={<Dashboard />}
+          />
 
-          <button
-            className="add-spec-button"
-            type="button"
-            onClick={handleOpenSpecModal}
-          >
-            <span className="add-spec-icon">+</span>
-            Add Spec
-          </button>
+          <Route
+            path="/workbench"
+            element={<ApiWorkbenchPage />}
+          />
 
-        </div>
-      </header>
+          <Route
+            path="/collections"
+            element={<CollectionsPage />}
+          />
 
-      <section className="explorer">
+          <Route
+            path="/history"
+            element={<HistoryPage />}
+          />
 
-        {!result ? (
-          <div className="empty-state">
+          <Route
+            path="/environments"
+            element={<EnvironmentPage />}
+          />
 
-            <div className="empty-state-icon">
-              {'{ }'}
-            </div>
+          <Route
+            path="/validation"
+            element={<ContractValidationPage />}
+          />
 
-            <h2>Explore your API</h2>
+          <Route
+            path="/health"
+            element={<HealthPage />}
+          />
 
-            <p>
-              Add an OpenAPI specification to explore
-              its endpoints, parameters, responses and
-              schemas.
-            </p>
+          <Route
+            path="/ai"
+            element={<AiAssistantPage />}
+          />
 
-            <button
-              className="empty-add-spec-button"
-              type="button"
-              onClick={handleOpenSpecModal}
-            >
-              <span>+</span>
-              Add your first spec
-            </button>
+          <Route
+            path="/settings"
+            element={<SettingsPage />}
+          />
 
-          </div>
-        ) : (
-          <div className="explorer-content">
+        </Route>
 
-            <section className="api-overview">
-
-              <div className="api-title">
-
-                <div>
-                  <span className="api-label">
-                    OPENAPI SPECIFICATION
-                  </span>
-
-                  <h2>
-                    {result.title ?? 'Untitled API'}
-                  </h2>
-
-                  {result.description && (
-                    <p>{result.description}</p>
-                  )}
-                </div>
-
-                {result.version && (
-                  <span className="version">
-                    v{result.version}
-                  </span>
-                )}
-
-              </div>
-
-              <div className="stats">
-
-                <div className="stat-card">
-                  <strong>
-                    {result.endpoints.length}
-                  </strong>
-
-                  <span>Endpoints</span>
-                </div>
-
-                <div className="stat-card">
-                  <strong>
-                    {result.schemas.length}
-                  </strong>
-
-                  <span>Schemas</span>
-                </div>
-
-              </div>
-
-            </section>
-
-            {result.endpoints.length > 0 && (
-              <section className="endpoints-section">
-
-                <div className="section-heading">
-
-                  <div>
-                    <span className="section-eyebrow">
-                      API OPERATIONS
-                    </span>
-
-                    <h3>Endpoints</h3>
-                  </div>
-
-                  <span className="section-count">
-                    {result.endpoints.length}
-                  </span>
-
-                </div>
-
-                <div className="endpoint-list">
-
-                  {result.endpoints.map(
-                    (endpoint, index) => (
-                      <EndpointCard
-                        key={`${endpoint.method}-${endpoint.path}-${index}`}
-                        endpoint={endpoint}
-                        serverUrl={serverUrl}
-                      />
-                    )
-                  )}
-
-                </div>
-
-              </section>
-            )}
-
-            {result.schemas.length > 0 && (
-              <section className="schemas-section">
-
-                <div className="section-heading">
-
-                  <div>
-                    <span className="section-eyebrow">
-                      DATA MODELS
-                    </span>
-
-                    <h3>Schemas</h3>
-                  </div>
-
-                  <span className="section-count">
-                    {result.schemas.length}
-                  </span>
-
-                </div>
-
-                <div className="schema-list">
-
-                  {result.schemas.map((schema) => (
-                    <SchemaCard
-                      key={schema.name}
-                      schema={schema}
-                    />
-                  ))}
-
-                </div>
-
-              </section>
-            )}
-
-          </div>
-        )}
-
-      </section>
-
-      <SpecModal
-        open={isSpecModalOpen}
-        spec={spec}
-        loading={loading}
-        error={error}
-        onSpecChange={setSpec}
-        onParse={handleParse}
-        onClose={handleCloseSpecModal}
-      />
-
-    </main>
-  )
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

@@ -1,0 +1,220 @@
+/* ==========================================
+   SIDEBAR
+========================================== */
+
+.sidebar {
+
+    width: 270px;
+
+    min-height: 100vh;
+
+    background: #0b1020;
+
+    border-right: 1px solid rgba(255,255,255,.08);
+
+    padding: 30px 20px;
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 35px;
+
+    transition: width .3s ease;
+
+    overflow: hidden;
+
+}
+
+/* ==========================================
+   COLLAPSED
+========================================== */
+
+.sidebar.collapsed {
+
+    width: 70px;
+
+}
+
+/* ==========================================
+   LOGO
+========================================== */
+
+.sidebar-logo {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    color: white;
+
+    font-size: 24px;
+
+    font-weight: 700;
+
+    white-space: nowrap;
+
+    transition: .3s ease;
+
+}
+
+.sidebar-logo svg {
+
+    flex-shrink: 0;
+
+}
+
+.sidebar.collapsed .sidebar-logo {
+
+    justify-content: center;
+
+}
+
+.sidebar.collapsed .sidebar-logo span {
+
+    display: none;
+
+}
+
+/* ==========================================
+   SECTIONS
+========================================== */
+
+.sidebar-section {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+
+}
+
+.sidebar-title {
+
+    color: #64748b;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    letter-spacing: 1.5px;
+
+    margin-bottom: 10px;
+
+    padding-left: 12px;
+
+}
+
+.sidebar.collapsed .sidebar-title {
+
+    display: none;
+
+}
+
+/* ==========================================
+   LINKS
+========================================== */
+
+.sidebar a {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 14px;
+
+    text-decoration: none;
+
+    color: #cbd5e1;
+
+    padding: 12px 14px;
+
+    border-radius: 10px;
+
+    font-size: 15px;
+
+    font-weight: 500;
+
+    transition: all .25s ease;
+
+    white-space: nowrap;
+
+}
+
+.sidebar a svg {
+
+    flex-shrink: 0;
+
+}
+
+/* Text beside icon */
+
+.sidebar a span {
+
+    transition: opacity .2s ease;
+
+}
+
+/* Hover */
+
+.sidebar a:hover {
+
+    background: rgba(59,130,246,.12);
+
+    color: white;
+
+    transform: translateX(4px);
+
+}
+
+/* Active */
+
+.sidebar a.active {
+
+    background: linear-gradient(
+        135deg,
+        #2563eb,
+        #3b82f6
+    );
+
+    color: white;
+
+    box-shadow:
+        0 10px 25px rgba(37,99,235,.30);
+
+}
+
+/* ==========================================
+   COLLAPSED LINKS
+========================================== */
+
+.sidebar.collapsed a {
+
+    justify-content: center;
+
+    padding: 14px;
+
+}
+
+.sidebar.collapsed a span {
+
+    display: none;
+
+}
+
+.sidebar.collapsed a:hover {
+
+    transform: none;
+
+}
+
+.sidebar.collapsed a svg {
+
+    width: 22px;
+
+    height: 22px;
+
+}
